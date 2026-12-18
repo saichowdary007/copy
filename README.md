@@ -174,3 +174,162 @@ Engineering references
 My recommendation for your system: freeze the architecture, continuously expand the evaluation dataset, and allow controlled changes to individual components. Make the evaluation suite—not the prompt—the primary mechanism for improving reliability.
 
 I have assumed your existing two-subagent architecture is functionally stable. I haven’t inspected your actual repository or execution traces, so the specific gaps and acceptance thresholds still need to be validated against your implementation.
+
+
+For structured data extraction from PDFs and conversion into Excel or JSON, PaddleOCR is the strongest overall choice among the libraries we discussed. However, plain OCR and document structure recognition are two different capabilities.
+
+1. Overall ranking — Python and Node.js
+
+This ranking prioritizes table reconstruction, rows, columns, headers, merged cells, document layout and structured output.
+
+Rank	Library	Language	Structured extraction	Excel export
+1	PaddleOCR-VL 1.8	Python	Excellent	Conversion required
+2	PaddleOCR PP-StructureV3	Python	Excellent	Native
+3	RapidOCR + RapidTable	Python	Very good	Conversion required
+4	docTR	Python	Very good	Conversion required
+5	Scribe.js	Node.js	Good	Native
+6	PaddleOCR.js	JavaScript	Text and coordinates	Custom
+7	EasyOCR	Python	Text and coordinates	Custom
+8	OCRmac	Python	Text and coordinates	Custom
+9	ppu-paddle-ocr	Node.js	Text and coordinates	Custom
+10	Tesserocr	Python	Limited structure	Custom
+11	Pytesseract	Python	Limited structure	Custom
+12	Tesseract.js	Node.js	Limited structure	Custom
+13	Tesseract WASM	JavaScript	Limited structure	Custom
+14	TrOCR	Python/JS	Primarily text recognition	Custom
+
+PaddleOCR PP-StructureV3 and Scribe.js support native XLSX export. RapidTable reconstructs tables into HTML, while docTR supports layout analysis and table reconstruction. GitHub +3
+
+2. Actual benchmark scores
+
+OmniDocBench v1.6, as of December 17, 2026, provides standardized document parsing and table recognition results.
+
+Document table extraction benchmark
+
+Table TEDS score · Higher is better
+
+Youtu-Parsing-Omni
+
+97.13
+
+PaddleOCR-VL 1.8
+
+96.63
+
+PaddleOCR-VL 1.6
+
+94.76
+
+MinerU2.5-Pro
+
+93.42
+
+GLM-OCR
+
+92.83
+
+PaddleOCR-VL 1.5
+
+91.67
+
+DeepSeek-OCR 2
+
+83.89
+
+GPT-5.2
+
+82.95
+
+Marker
+
+65.77
+
+Source: OmniDocBench v1.6 full evaluation. GitHub
+
+PaddleOCR-VL 1.8 achieves:
+
+Overall parsing
+
+97.43
+
+Table recognition
+
+96.63
+
+Table structure
+
+98.33
+
+These are benchmark similarity scores, not guaranteed percentages of correctly extracted financial values.
+
+3. Best libraries without generative LLMs
+
+If your corporate environment restricts generative models and external APIs, I would prioritize these:
+
+Rank	Library	Best suited for
+1	PP-StructureV3	Complex scanned PDFs and financial statements
+2	RapidOCR + RapidTable	Lightweight CPU-based table extraction
+3	docTR	Document layout and structured recognition
+4	Scribe.js	Node.js-based PDF-to-Excel extraction
+5	EasyOCR	General text extraction
+
+4. Best libraries by input file type
+
+You should not use OCR for everything. Native PDFs and Excel files can often be parsed directly, preserving exact values.
+
+Input	Recommended library
+Scanned PDF	PaddleOCR PP-StructureV3
+Complex scanned financial statement	PaddleOCR-VL
+Digital PDF with selectable text	pdfplumber
+Digital PDF containing tables	Camelot
+Excel .xlsx	openpyxl
+Excel data analysis	pandas
+Excel in Node.js	ExcelJS
+Scanned PDF to Excel in Node.js	Scribe.js
+Image containing tables	RapidOCR + RapidTable
+
+Direct extraction avoids unnecessary OCR recognition errors. PyPI +2
+
+5. Recommended production architecture
+
+For enterprise financial documents, I would implement the following hybrid approach:
+
+Input document
+
+PDF / Excel / Image
+
+File type detection
+
+Digital PDF
+
+pdfplumber
+
+Camelot
+
+Scanned PDF
+
+PaddleOCR
+
+PP-StructureV3
+
+Excel
+
+openpyxl
+
+pandas
+
+Data normalization and validation
+
+Numeric values, headers, totals, dates and schemas
+
+Structured JSON / Excel / Database
+
+Packages to check in JFrog first
+
+pip install paddleocr paddlepaddle
+pip install pdfplumber camelot-py
+pip install openpyxl pandas
+
+My recommendation: Start with PP-StructureV3, pdfplumber and openpyxl. These three cover most enterprise document extraction requirements without needing a generative LLM.
+
+Limitations: There is no single standardized head-to-head benchmark covering all 14 libraries, so the overall library ranking combines published benchmarks and documented capabilities. Your private JFrog package availability and pretrained model availability remain unverified.
